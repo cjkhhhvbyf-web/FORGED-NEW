@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>FORGED — 8 Week Rebuild</title>
+<style>
+  :root{
+    --bg:#14161a; --card:#1e2126; --card2:#25282f; --line:#31353d;
+    --text:#f0f0ee; --sub:#9aa0ab; --faint:#5c6270;
+    --strength:#e8a33d; --hiit:#ef5b5b; --run:#4d9de0; --good:#3ecf8e;
+    --strength-dim:#e8a33d22; --hiit-dim:#ef5b5b22; --run-dim:#4d9de022;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,system-ui,sans-serif; padding-bottom:90px;}
+  h1,h2,h3,.disp{font-family:-apple-system,system-ui,sans-serif; font-weight:800; letter-spacing:0.01em;}
+  .app{max-width:520px; margin:0 auto; padding:16px;}
+
+  /* Header */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 16px 6px;}
+  .topbar .brand{font-size:15px; letter-spacing:0.14em; text-transform:uppercase; color:var(--faint); font-weight:700;}
+  .streak{display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line); padding:6px 12px; border-radius:20px; font-size:14px; font-weight:600;}
+  .streak .flame{filter:saturate(1.3);}
+
+  /* Week strip */
+  .weekbar{display:flex; gap:6px; overflow-x:auto; padding:10px 16px 4px; scrollbar-width:none;}
+  .weekbar::-webkit-scrollbar{display:none;}
+  .wk-pill{flex:0 0 auto; padding:8px 14px; border-radius:12px; background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:700; color:var(--sub); cursor:pointer; white-space:nowrap;}
+  .wk-pill.active{background:var(--text); color:var(--bg); border-color:var(--text);}
+  .wk-title{padding:8px 16px 4px; font-size:26px; line-height:1.1;}
+  .wk-sub{padding:0 16px 14px; color:var(--sub); font-size:14px;}
+
+  /* Day pips */
+  .daybar{display:flex; gap:8px; padding:0 16px 18px; overflow-x:auto; scrollbar-width:none;}
+  .daybar::-webkit-scrollbar{display:none;}
+  .day-pip{flex:0 0 auto; min-width:72px; padding:10px 8px; border-radius:12px; text-align:center; background:var(--card); border:1.5px solid var(--line); cursor:pointer;}
+  .day-pip .dname{font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--sub); font-weight:700;}
+  .day-pip .dtype{font-size:12px; margin-top:3px; font-weight:600;}
+  .day-pip.active{border-color:var(--accent);}
+  .day-pip.done{opacity:0.55;}
+  .day-pip .dot{width:6px;height:6px;border-radius:50%;margin:5px auto 0;}
+  .day-pip.done .dot{background:var(--good);}
+  .day-pip:not(.done) .dot{background:var(--faint);}
+
+  /* Session card */
+  .session-head{padding:0 16px 10px; display:flex; justify-content:space-between; align-items:flex-start;}
+  .session-head h2{font-size:24px; margin:0; color:var(--accent);}
+  .session-aim{color:var(--sub); font-size:13.5px; padding:0 16px 16px; line-height:1.5;}
+  .tag{display:inline-block; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; background:var(--accent-dim); color:var(--accent); margin-right:6px;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; margin:0 16px 12px; overflow:hidden;}
+  .ex-head{padding:14px 16px 10px; display:flex; justify-content:space-between; align-items:center;}
+  .ex-name{font-size:16.5px; font-weight:700;}
+  .ex-meta{font-size:12.5px; color:var(--sub); margin-top:2px;}
+  .swap-btn{background:none; border:1px solid var(--line); color:var(--sub); border-radius:8px; padding:5px 9px; font-size:11px; font-weight:600; cursor:pointer;}
+
+  .sets-row{display:flex; gap:8px; padding:0 16px 14px; flex-wrap:wrap;}
+  .set-box{flex:1; min-width:64px; background:var(--card2); border-radius:10px; padding:8px 6px; text-align:center;}
+  .set-box .setlabel{font-size:10px; color:var(--faint); font-weight:700; text-transform:uppercase;}
+  .set-box input[type=number]{width:100%; background:transparent; border:none; color:var(--text); font-size:16px; font-weight:700; text-align:center; margin-top:3px; -moz-appearance:textfield;}
+  .set-box input::-webkit-outer-spin-button, .set-box input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+  .set-check{width:26px; height:26px; border-radius:8px; border:2px solid var(--line); margin:6px auto 0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;}
+  .set-check.checked{background:var(--good); border-color:var(--good); color:#0c1210;}
+
+  .rounds-row{display:flex; gap:8px; padding:0 16px 14px;}
+  .round-check{flex:1; height:40px; border-radius:10px; border:2px solid var(--line); background:var(--card2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--sub); cursor:pointer;}
+  .round-check.checked{background:var(--good); border-color:var(--good); color:#0c1210;}
+
+  .notes-field{margin:0 16px 16px;}
+  .notes-field textarea{width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px; color:var(--text); padding:12px; font-family:inherit; font-size:13.5px; resize:vertical; min-height:44px;}
+  .notes-field label{font-size:11px; color:var(--faint); text-transform:uppercase; font-weight:700; letter-spacing:0.05em; display:block; margin-bottom:6px;}
+
+  /* Run picker */
+  .run-opt{padding:14px 16px; border-radius:14px; border:1.5px solid var(--line); margin:0 16px 10px; cursor:pointer; background:var(--card);}
+  .run-opt.selected{border-color:var(--run); background:var(--run-dim);}
+  .run-opt .rname{font-weight:700; font-size:15.5px;}
+  .run-opt .rdesc{color:var(--sub); font-size:13px; margin-top:3px; line-height:1.4;}
+  .run-log{display:flex; gap:10px; margin:0 16px 16px;}
+  .run-log input{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; color:var(--text); font-size:15px; text-align:center;}
+  .run-log label{font-size:11px; color:var(--faint); text-transform:uppercase; font-weight:700; display:block; margin-bottom:5px; text-align:center;}
+
+  .complete-btn{margin:20px 16px 8px; padding:16px; border-radius:14px; border:none; width:calc(100% - 32px); font-size:16px; font-weight:800; letter-spacing:0.02em; cursor:pointer; background:var(--accent); color:#0c0e11;}
+  .complete-btn.done{background:var(--good);}
+
+  /* Bottom nav */
+  .bottomnav{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); display:flex; justify-content:space-around; padding:10px 0 max(10px,env(safe-area-inset-bottom)); max-width:520px; margin:0 auto;}
+  .nav-btn{background:none; border:none; color:var(--faint); font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:4px 10px;}
+  .nav-btn.active{color:var(--text);}
+  .nav-btn .ico{font-size:19px;}
+
+  /* Modal-ish panels */
+  .panel{padding:16px;}
+  .why-block{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .why-block h3{margin:0 0 6px; font-size:17px; color:var(--strength);}
+  .why-block p{margin:0; font-size:13.5px; color:var(--sub); line-height:1.55;}
+  textarea.why-input{width:100%; min-height:90px; background:var(--card2); border:1px solid var(--line); border-radius:10px; color:var(--text); padding:10px; font-family:inherit; font-size:13.5px;}
+
+  .settings-row{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;}
+  .settings-row .slabel{font-size:14px; font-weight:600;}
+  .settings-row .sdesc{font-size:12px; color:var(--sub); margin-top:2px;}
+  .btn-sm{background:var(--card2); border:1px solid var(--line); color:var(--text); padding:8px 14px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer;}
+  input[type=date]{background:var(--card2); border:1px solid var(--line); color:var(--text); padding:8px 10px; border-radius:9px; font-family:inherit;}
+
+  .hidden{display:none !important;}
+  .timer-overlay{position:fixed; inset:0; background:var(--bg); z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px;}
+  .timer-phase{font-size:26px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase;}
+  .timer-exercise{font-size:19px; color:var(--sub); margin-top:6px; text-align:center;}
+  .timer-count{font-size:110px; font-weight:800; margin:16px 0; font-variant-numeric:tabular-nums;}
+  .timer-progress{font-size:14px; color:var(--faint); margin-top:4px;}
+  .timer-controls{display:flex; gap:12px; margin-top:34px;}
+  .timer-btn{padding:14px 20px; border-radius:12px; border:none; font-weight:700; font-size:14px; cursor:pointer;}
+  .toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--good); color:#0c1210; padding:10px 18px; border-radius:20px; font-weight:700; font-size:13px; z-index:50; opacity:0; transition:opacity 0.25s;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="bottomnav">
+  <button class="nav-btn active" data-tab="train" onclick="setTab('train')"><span class="ico">💪</span>Train</button>
+  <button class="nav-btn" data-tab="progress" onclick="setTab('progress')"><span class="ico">📈</span>Progress</button>
+  <button class="nav-btn" data-tab="why" onclick="setTab('why')"><span class="ico">🎯</span>My Why</button>
+  <button class="nav-btn" data-tab="settings" onclick="setTab('settings')"><span class="ico">⚙️</span>Settings</button>
+</div>
+<div class="toast" id="toast"></div>
+<div class="timer-overlay hidden" id="timerOverlay">
+  <div class="timer-phase" id="timerPhaseLabel"></div>
+  <div class="timer-exercise" id="timerExerciseLabel"></div>
+  <div class="timer-count" id="timerCountLabel"></div>
+  <div class="timer-progress" id="timerProgressLabel"></div>
+  <div class="timer-controls">
+    <button class="timer-btn" id="timerPauseBtn" style="background:var(--card2);color:var(--text);">Pause</button>
+    <button class="timer-btn" id="timerSkipBtn" style="background:var(--card2);color:var(--text);">Skip</button>
+    <button class="timer-btn" id="timerExitBtn" style="background:var(--hiit);color:#fff;">Exit</button>
+  </div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const STORAGE_KEY = 'wtp8_data_v1';
+
+const PROGRESSION = [
+  {sets:3, reps:10, note:"Find your working weight — should feel like RPE 7 (3 reps left in the tank)."},
+  {sets:3, reps:10, note:"Same reps as last week. If it felt solid, add weight."},
+  {sets:4, reps:8, note:"Extra set, fewer reps. Bump the weight up from week 2."},
+  {sets:4, reps:8, note:"Same structure — push the load up again."},
+  {sets:4, reps:6, note:"Heavier, fewer reps. RPE 8-9 — this should be tough."},
+  {sets:4, reps:6, note:"Peak week. Heaviest loads of the block."},
+  {sets:3, reps:8, note:"Deload — lighter and faster. Let the body recover."},
+  {sets:3, reps:6, note:"Final week. Light, sharp, no soreness. You've earned this shape — just stay moving."}
+];
+
+const LEGS_EX = [
+  {id:'backsquat', name:'Back Squat', cue:'Main lift — straight sets, full rest', pair:null},
+  {id:'lunges', name:'Walking Lunges', cue:'Per leg', pair:null},
+  {id:'rdl', name:'Romanian Deadlift', cue:'', pair:null},
+  {id:'hamcurl', name:'Hamstring Curl', cue:'', pair:'A'},
+  {id:'calfraise', name:'Standing Calf Raise', cue:'', pair:'A'}
+];
+
+const PUSH_EX = [
+  {id:'bench', name:'DB Bench Press', cue:'Main lift — straight sets, full rest', pair:null},
+  {id:'ohp', name:'Seated DB Overhead Press', cue:'Main lift — straight sets, full rest', pair:null},
+  {id:'flyes', name:'DB Flyes', cue:'Chest — lighter, not a heavy compound', pair:'A'},
+  {id:'latraise', name:'Lateral Raise', cue:'Shoulders — lighter, not a heavy compound', pair:'A'}
+];
+
+const PULL_EX = [
+  {id:'deadlift', name:'Barbell Deadlift', cue:'Main lift — straight sets, full rest', pair:null},
+  {id:'barbellrow', name:'Barbell Row', cue:'Main lift — straight sets, full rest', pair:null},
+  {id:'pullup', name:'Pull-Ups', cue:'Use assistance if needed', pair:null},
+  {id:'latpulldown', name:'Lat Pulldown', cue:'', pair:null}
+];
+
+// Which muscle groups each strength exercise trains — used for the weekly muscle balance view.
+// Arms aren't tracked here — no dedicated bicep/tricep work in the program by design.
+// Deliberately limited to Push/Pull/Legs days: HIIT is full-body conditioning work, not isolated
+// muscle volume, so it's excluded rather than mapped inaccurately.
+const MUSCLE_MAP = {
+  backsquat: ['Quads','Glutes'],
+  lunges: ['Quads','Glutes'],
+  rdl: ['Hamstrings','Glutes'],
+  hamcurl: ['Hamstrings'],
+  calfraise: ['Calves'],
+  bench: ['Chest','Shoulders'],
+  ohp: ['Shoulders'],
+  flyes: ['Chest'],
+  latraise: ['Shoulders'],
+  deadlift: ['Hamstrings','Glutes','Back'],
+  barbellrow: ['Back'],
+  pullup: ['Back'],
+  latpulldown: ['Back']
+};
+const MUSCLE_ORDER = ['Quads','Hamstrings','Glutes','Calves','Chest','Back','Shoulders'];
+
+// Suggested substitutes offered when tapping "Swap" on a strength exercise.
+const SWAP_SUGGESTIONS = {
+  backsquat: ['Front Squat','Leg Press','Hack Squat','Goblet Squat','Smith Machine Squat'],
+  lunges: ['Bulgarian Split Squat','Reverse Lunges','Step-Ups','Leg Extension','Single-Leg Leg Press'],
+  rdl: ['Good Morning','Single-Leg RDL','Stiff-Leg Deadlift','Cable Pull-Through','Glute Ham Raise'],
+  hamcurl: ['Lying Leg Curl','Seated Leg Curl','Nordic Curl','Cable Pull-Through','Glute Ham Raise'],
+  calfraise: ['Seated Calf Raise','Leg Press Calf Raise','Single-Leg Calf Raise','Donkey Calf Raise','Calf Press'],
+  bench: ['Barbell Bench Press','Incline DB Press','Machine Chest Press','Weighted Push-Ups','Cable Chest Press'],
+  ohp: ['Barbell Overhead Press','Arnold Press','Machine Shoulder Press','Landmine Press','Push Press'],
+  flyes: ['Cable Flyes','Pec Deck','Incline DB Flyes','Cable Crossover','Machine Chest Fly'],
+  latraise: ['Cable Lateral Raise','Machine Lateral Raise','Leaning Lateral Raise','Front Raise','Upright Row'],
+  deadlift: ['Trap Bar Deadlift','Romanian Deadlift','Sumo Deadlift','Rack Pull','Hip Thrust'],
+  barbellrow: ['Pendlay Row','Chest-Supported Row','Cable Row','T-Bar Row','Single-Arm DB Row'],
+  pullup: ['Assisted Pull-Up Machine','Chin-Up','Straight-Arm Pulldown','Inverted Row','Neutral-Grip Pulldown'],
+  latpulldown: ['Pull-Up','Assisted Pull-Up','Straight-Arm Pulldown','Cable Row','Chin-Up']
+};
+
+// HIIT: format stays constant, exercise pool rotates every 2 weeks. Ski Erg Sprint is the permanent finisher.
+const HIIT_A = {
+  label:'HIIT', work:40, rest:20, rounds:4, preRow:true,
+  variants:[
+    ['Kettlebell Swings','Box Jumps','Battle Ropes','Mountain Climbers','Ski Erg Sprint'],
+    ['Burpees','Med Ball Slams','Jump Lunges',"Farmer's Carry",'Ski Erg Sprint'],
+    ['Kettlebell Swings','Broad Jumps','Sled Push / Drag','Plank Shoulder Taps','Ski Erg Sprint'],
+    ['Burpees','Box Step-Ups','Battle Ropes',"Farmer's Carry",'Ski Erg Sprint']
+  ]
+};
+const HIIT_B = {
+  label:'HIIT B', work:45, rest:15, rounds:4,
+  variants:[
+    ['Jump Squats','Push Press','Skater Hops',"Farmer's Carry",'Ski Erg Sprint'],
+    ['Split Jumps','Thrusters','Lateral Bounds','Med Ball Rotational Throw','Ski Erg Sprint'],
+    ['Tuck Jumps','DB Snatch','Speed Skaters','Farmer\'s Carry','Ski Erg Sprint'],
+    ['Jump Squats','Push Press','Bounding','Suitcase Carry','Ski Erg Sprint']
+  ]
+};
+const LOADED_HIIT = new Set(['Kettlebell Swings','Sled Push / Drag','Push Press','Thrusters','DB Snatch',"Farmer's Carry",'Suitcase Carry','Med Ball Slams','Med Ball Rotational Throw']);
+
+// Fixed rep target per exercise — stays the same every time that exercise comes up, whichever variant/week it's in.
+const REP_TARGETS = {
+  'Kettlebell Swings': '15 reps',
+  'Box Jumps': '12 reps',
+  'Battle Ropes': '30 sec waves',
+  'Mountain Climbers': '20 reps (each side)',
+  'Ski Erg Sprint': 'Max effort',
+  'Burpees': '10 reps',
+  'Med Ball Slams': '15 reps',
+  'Jump Lunges': '12 reps (each leg)',
+  'Renegade Rows': '10 reps (each side)',
+  'Broad Jumps': '8 reps',
+  'Sled Push / Drag': '20m',
+  'Plank Shoulder Taps': '20 reps (each side)',
+  'Box Step-Ups': '12 reps (each leg)',
+  'Bear Crawl': '20m',
+  'Jump Squats': '15 reps',
+  'Push Press': '10 reps',
+  'Skater Hops': '20 reps (each side)',
+  'Plank Rows': '10 reps (each side)',
+  'Split Jumps': '12 reps (each leg)',
+  'Thrusters': '10 reps',
+  'Lateral Bounds': '10 reps (each side)',
+  'Med Ball Rotational Throw': '12 reps (each side)',
+  'Tuck Jumps': '10 reps',
+  'DB Snatch': '8 reps (each side)',
+  'Speed Skaters': '20 reps (each side)',
+  "Farmer's Carry": '20m',
+  'Bounding': '20m',
+  'Suitcase Carry': '20m (each side)'
+};
+
+const RUN_OPTIONS = [
+  {id:'easy', name:'Easy Run', desc:'30–40 min, conversational pace. Nose-breathing effort. Just clock the miles.'},
+  {id:'tempo', name:'Tempo Run', desc:'10 min warm up, 15–20 min at a comfortably hard pace, 10 min cooldown.'},
+  {id:'intervals', name:'Intervals', desc:'6–8 x 400m hard, 90s jog recovery between reps.'},
+  {id:'long', name:'Long Run', desc:'60+ min steady effort. Build endurance, keep it relaxed.'},
+  {id:'rest', name:'Rest / Active Recovery', desc:'Full rest, or gentle movement — walk, stretch, mobility. A zone 2 effort counts as rest for you.'}
+];
+
+// 10-minute abs finisher — appended to end of Monday (HIIT) and Thursday (Push).
+const ABS_EXERCISES = [
+  {id:'plank', name:'Plank', target:'3 rounds × 30–45 sec'},
+  {id:'bikecrunch', name:'Bicycle Crunches', target:'3 rounds × 20 reps'},
+  {id:'legraise', name:'Hanging or Lying Leg Raise', target:'3 rounds × 12–15 reps'}
+];
+
+// Ankle care block — appended to end of Legs day. Mobility + lateral stability work,
+// relevant given the lateral ligament reconstruction history — not a substitute for
+// a physio/surgeon follow-up given the reconstruction didn't resolve the clicking.
+const ANKLE_EXERCISES = [
+  {id:'anklecircles', name:'Ankle Circles', target:'10 each direction, each foot'},
+  {id:'ankleband', name:'Resistance Band Eversion / Inversion', target:'15 reps each direction, each foot'},
+  {id:'anklebalance', name:'Single-Leg Balance Reach', target:'30 sec each leg'},
+  {id:'tibraise', name:'Tibialis Raise', target:'15 reps'}
+];
+
+const WEEK_THEMES = [
+  'Foundation', 'Groove', 'Load Up', 'Push On', 'Heavy Hitting', 'Peak Week', 'Deload', 'Full Strength'
+];
+
+const DAY_ORDER = ['mon','tue','wed','thu','fri','sat','sun'];
+const DAY_LABEL = {mon:'Mon', tue:'Tue', wed:'Wed', thu:'Thu', fri:'Fri', sat:'Sat', sun:'Sun'};
+const DAY_TYPE  = {mon:'hiit', tue:'legs', wed:'run', thu:'push', fri:'pull', sat:'rest', sun:'longrun'};
+const TYPE_NAME = {legs:'Legs', push:'Push', pull:'Pull', hiit:'HIIT', run:'Run', longrun:'Long Run', rest:'Rest'};
+const TYPE_ACCENT = {legs:'strength', push:'strength', pull:'strength', hiit:'hiit', run:'run', longrun:'run', rest:'run'};
+const TYPE_EXLIST = {legs:LEGS_EX, push:PUSH_EX, pull:PULL_EX};
+
+const EXID_DAY = {};
+DAY_ORDER.forEach(day=>{
+  const t = DAY_TYPE[day];
+  if(TYPE_EXLIST[t]) TYPE_EXLIST[t].forEach(e=>{ EXID_DAY[e.id] = day; });
+});
+
+/* ================= STATE ================= */
+let state = defaultState();
+let curWeek = 1;
+let curDay = DAY_ORDER[0];
+let curTab = 'train';
+let loaded = false;
+
+function defaultState(){
+  const today = new Date();
+  return {
+    planStart: today.toISOString().slice(0,10),
+    currentWeek: 1,
+    exerciseLogs: {},   // exerciseId -> {weight, lastWeek}
+    sessionData: {},    // "w{n}-{day}" -> {sets:[{w,reps,done}], notes, complete, hiitRounds:{}, runChoice, runDistance, runTime}
+    streak: 0,
+    lastCompletedDate: null,
+    bodyweightLog: {},   // week -> kg
+    progressExercise: null,
+    exerciseOverrides: {},   // exerciseId -> swapped-in name
+    customExercises: {legs:[], push:[], pull:[]},   // user-added exercises per day type
+    whyText: `I want to live a life with purpose and intent. I want to be healthy, fit, and able to move my body — able to run long distances, able to be one of the fittest people in any room I walk into, because it makes me feel fantastic.
+
+Training gives me the energy I need to attack each day with purpose — it drives success in my career and my personal life. It gives me energy and focus, which matter deeply to me. It builds discipline in every part of my life. It means I don't live a life full of excuses — I can't.
+
+Training holds me accountable. It's the foundation for everything else. If I can get through a hard workout, I can get through anything.`
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const merged = Object.assign(defaultState(), parsed);
+    if(!parsed.whyText) merged.whyText = defaultState().whyText;
+    return merged;
+  }catch(e){
+    return defaultState();
+  }
+}
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    flashSaved();
+  }catch(e){
+    console.error('save failed', e);
+  }
+}
+function saveStateNow(){ saveState(); }
+let saveIndicatorTimer = null;
+function flashSaved(){
+  const el = document.getElementById('saveIndicator');
+  if(!el) return;
+  el.style.opacity = '1';
+  clearTimeout(saveIndicatorTimer);
+  saveIndicatorTimer = setTimeout(()=>{ el.style.opacity = '0'; }, 900);
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1400);
+}
+
+/* ================= HIIT ROUND TIMER ================= */
+let timerState = null;
+let audioCtx;
+
+function vibrate(pattern){
+  try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
+}
+function beep(freq, dur){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur/1000);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur/1000);
+  }catch(e){}
+}
+
+function startHiitTimer(conf, exercises){
+  const seq = [];
+  for(let r=1; r<=conf.rounds; r++){
+    exercises.forEach(exName=>{
+      seq.push({type:'work', label:exName, round:r, dur:conf.work});
+      seq.push({type:'rest', label:'Rest', round:r, dur:conf.rest});
+    });
+  }
+  timerState = {seq, idx:0, secondsLeft:seq[0].dur, paused:false, intervalId:null};
+  document.getElementById('timerOverlay').classList.remove('hidden');
+  document.getElementById('timerPauseBtn').onclick = ()=>{
+    timerState.paused = !timerState.paused;
+    document.getElementById('timerPauseBtn').textContent = timerState.paused ? 'Resume' : 'Pause';
+  };
+  document.getElementById('timerSkipBtn').onclick = ()=>{ if(timerState) timerState.secondsLeft = 1; };
+  document.getElementById('timerExitBtn').onclick = closeTimer;
+  vibrate([150]);
+  beep(660, 150);
+  updateTimerDisplay();
+  timerState.intervalId = setInterval(timerTick, 1000);
+}
+
+function timerTick(){
+  if(!timerState || timerState.paused) return;
+  timerState.secondsLeft--;
+  if(timerState.secondsLeft > 0 && timerState.secondsLeft <= 3){
+    beep(440, 90);
+  }
+  if(timerState.secondsLeft <= 0){
+    timerState.idx++;
+    if(timerState.idx >= timerState.seq.length){
+      vibrate([200,100,200,100,200]);
+      beep(880, 350);
+      showToast('Circuit complete 🔥');
+      closeTimer();
+      return;
+    }
+    const phase = timerState.seq[timerState.idx];
+    timerState.secondsLeft = phase.dur;
+    vibrate(phase.type==='work' ? [150] : [70,60,70]);
+    beep(phase.type==='work' ? 660 : 330, 150);
+  }
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay(){
+  if(!timerState) return;
+  const phase = timerState.seq[timerState.idx];
+  const phaseLabel = document.getElementById('timerPhaseLabel');
+  phaseLabel.textContent = phase.type==='work' ? 'WORK' : 'REST';
+  phaseLabel.style.color = phase.type==='work' ? 'var(--hiit)' : 'var(--good)';
+  document.getElementById('timerExerciseLabel').textContent = phase.type==='work' ? phase.label : 'Get ready…';
+  document.getElementById('timerCountLabel').textContent = timerState.secondsLeft;
+  document.getElementById('timerCountLabel').style.color = phase.type==='work' ? 'var(--hiit)' : 'var(--good)';
+  document.getElementById('timerProgressLabel').textContent = 'Round ' + phase.round + ' of ' + timerState.seq[timerState.seq.length-1].round;
+}
+
+function closeTimer(){
+  if(timerState) clearInterval(timerState.intervalId);
+  document.getElementById('timerOverlay').classList.add('hidden');
+  timerState = null;
+}
+
+/* auto-select week/day based on today's date vs plan start */
+function autoSelectFromDate(){
+  const start = new Date(state.planStart+'T00:00:00');
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const diffDays = Math.floor((today - start)/86400000);
+  const wk = diffDays < 0 ? 1 : Math.floor(diffDays/7) + 1;
+  curWeek = Math.min(Math.max(wk,1),8);
+  const dow = today.getDay(); // 0 sun .. 6 sat
+  const map = {0:'sun',1:'mon',2:'tue',3:'wed',4:'thu',5:'fri',6:'sat'};
+  curDay = map[dow] || 'mon';
+}
+
+/* ================= SESSION HELPERS ================= */
+function sKey(w,d){ return 'w'+w+'-'+d; }
+function getSession(w,d){
+  const k = sKey(w,d);
+  if(!state.sessionData[k]) state.sessionData[k] = {};
+  return state.sessionData[k];
+}
+function hiitVariantIndex(w){ return Math.floor((w-1)/2); }
+
+function isSessionComplete(w,d){
+  return !!getSession(w,d).complete;
+}
+
+function weekCompletionCount(w){
+  return DAY_ORDER.filter(d=>isSessionComplete(w,d)).length;
+}
+
+/* ================= CUSTOM EXERCISES ================= */
+function getFullExList(type){
+  const base = TYPE_EXLIST[type] || [];
+  const custom = (state.customExercises && state.customExercises[type]) || [];
+  return base.concat(custom);
+}
+
+function findExerciseDay(exId){
+  for(const day of DAY_ORDER){
+    const t = DAY_TYPE[day];
+    if(!TYPE_EXLIST[t]) continue;
+    if(getFullExList(t).some(e=>e.id===exId)) return day;
+  }
+  return null;
+}
+
+function getExerciseMuscles(exId){
+  if(MUSCLE_MAP[exId]) return MUSCLE_MAP[exId];
+  for(const type of ['legs','push','pull']){
+    const list = (state.customExercises && state.customExercises[type]) || [];
+    const found = list.find(e=>e.id===exId);
+    if(found && found.muscle) return [found.muscle];
+  }
+  return null;
+}
+
+/* ================= RENDER ================= */
+function render(){
+  const app = document.getElementById('app');
+  document.documentElement.style.setProperty('--accent-current','');
+  if(curTab === 'train') app.innerHTML = renderTrain();
+  else if(curTab === 'progress') app.innerHTML = renderProgress();
+  else if(curTab === 'why') app.innerHTML = renderWhy();
+  else app.innerHTML = renderSettings();
+  attachHandlers();
+}
+
+function getExerciseHistory(exId){
+  const day = findExerciseDay(exId);
+  const pts = [];
+  for(let w=1; w<=8; w++){
+    const sess = getSession(w, day);
+    if(sess.sets && sess.sets[exId]){
+      const weights = sess.sets[exId].map(s=>parseFloat(s.w)).filter(n=>!isNaN(n) && n>0);
+      if(weights.length) pts.push({week:w, weight: Math.max(...weights)});
+    }
+  }
+  return pts;
+}
+
+function renderChart(history, title){
+  if(history.length===0){
+    return `<div class="why-block"><h3>${title}</h3><p>No weights logged yet for this exercise. Log a few sessions and your progress chart will appear here.</p></div>`;
+  }
+  const W=480,H=220,padL=34,padR=20,padT=26,padB=28;
+  const weights = history.map(p=>p.weight);
+  const minW = Math.min(...weights), maxW = Math.max(...weights);
+  const range = (maxW-minW) || 1;
+  const yFor = w => padT + (H-padT-padB) * (1 - (w-minW)/range);
+  const xFor = i => padL + (W-padL-padR) * (history.length===1 ? 0.5 : i/(history.length-1));
+  const pathD = history.map((p,i)=> (i===0?'M':'L') + xFor(i).toFixed(1) + ',' + yFor(p.weight).toFixed(1)).join(' ');
+  const dots = history.map((p,i)=>`<circle cx="${xFor(i).toFixed(1)}" cy="${yFor(p.weight).toFixed(1)}" r="4.5" fill="#e8a33d"/><text x="${xFor(i).toFixed(1)}" y="${(yFor(p.weight)-10).toFixed(1)}" font-size="12" font-weight="700" fill="#f0f0ee" text-anchor="middle">${p.weight}</text>`).join('');
+  const xlabels = history.map((p,i)=>`<text x="${xFor(i).toFixed(1)}" y="${H-8}" font-size="10" fill="#9aa0ab" text-anchor="middle">W${p.week}</text>`).join('');
+  const first = history[0].weight, last = history[history.length-1].weight;
+  const delta = last - first;
+  const deltaLabel = history.length>1 ? `<div style="font-size:13px;color:${delta>=0?'#3ecf8e':'#ef5b5b'};font-weight:700;margin-top:6px;">${delta>=0?'+':''}${delta}kg since Week ${history[0].week}</div>` : '';
+  return `<div class="why-block">
+    <h3>${title}</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+      <path d="${pathD}" fill="none" stroke="#e8a33d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots}
+      ${xlabels}
+    </svg>
+    ${deltaLabel}
+  </div>`;
+}
+
+function renderProgress(){
+  const allEx = [...getFullExList('push'), ...getFullExList('pull'), ...getFullExList('legs')];
+  if(!state.progressExercise) state.progressExercise = 'bodyweight';
+  const selected = state.progressExercise;
+  let html = `
+  <div class="topbar"><div class="brand">Progress</div><div></div></div>
+  <div class="weekbar" style="padding:0 16px 14px;">
+    <div class="wk-pill ${selected==='bodyweight'?'active':''}" data-progex="bodyweight">⚖️ Bodyweight</div>
+    <div class="wk-pill ${selected==='muscle'?'active':''}" data-progex="muscle">🧬 Muscle Balance</div>`;
+  allEx.forEach(e=>{
+    html += `<div class="wk-pill ${e.id===selected?'active':''}" data-progex="${e.id}">${getExName(e)}</div>`;
+  });
+  html += `</div><div class="panel">`;
+  if(selected === 'bodyweight'){
+    html += `<div class="why-block" style="margin-bottom:12px;">
+      <h3>Log this week's weight (Week ${curWeek})</h3>
+      <input type="number" inputmode="decimal" id="bodyweightInput" placeholder="kg" value="${state.bodyweightLog[curWeek]||''}"
+        style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font-size:16px;margin-top:8px;">
+    </div>`;
+    html += renderChart(getBodyweightHistory(), 'Bodyweight (kg)');
+  } else if(selected === 'muscle'){
+    html += renderMuscleBalance();
+  } else {
+    const foundEx = allEx.find(e=>e.id===selected);
+    html += renderChart(getExerciseHistory(selected), getExName(foundEx));
+  }
+  html += `</div>`;
+  return html;
+}
+
+function getBodyweightHistory(){
+  return Object.keys(state.bodyweightLog)
+    .map(w=>({week:parseInt(w), weight:parseFloat(state.bodyweightLog[w])}))
+    .filter(p=>!isNaN(p.week) && !isNaN(p.weight) && p.weight>0)
+    .sort((a,b)=>a.week-b.week);
+}
+
+function getMuscleTally(week){
+  const tally = {};
+  MUSCLE_ORDER.forEach(m=>tally[m]=0);
+  DAY_ORDER.forEach(day=>{
+    const t = DAY_TYPE[day];
+    if(t!=='legs' && t!=='push' && t!=='pull') return;
+    const sess = getSession(week, day);
+    if(!sess.sets) return;
+    Object.keys(sess.sets).forEach(exId=>{
+      const muscles = getExerciseMuscles(exId);
+      if(!muscles) return;
+      const completedSets = sess.sets[exId].filter(s=>s.done).length;
+      muscles.forEach(m=>{ if(m in tally) tally[m] = (tally[m]||0) + completedSets; });
+    });
+  });
+  return tally;
+}
+
+function renderMuscleBalance(){
+  const tally = getMuscleTally(curWeek);
+  const max = Math.max(1, ...Object.values(tally));
+  let rows = '';
+  MUSCLE_ORDER.forEach(m=>{
+    const count = tally[m] || 0;
+    const pct = Math.round((count/max)*100);
+    rows += `<div style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:5px;">
+        <span style="font-weight:600;">${m}</span><span style="color:var(--sub);">${count} sets</span>
+      </div>
+      <div style="background:var(--card2); border-radius:8px; height:10px; overflow:hidden;">
+        <div style="width:${pct}%; height:100%; background:var(--strength); border-radius:8px;"></div>
+      </div>
+    </div>`;
+  });
+  return `<div class="why-block">
+    <h3>Week ${curWeek} — Sets Completed Per Muscle</h3>
+    <p style="margin-bottom:14px;">Ticked sets on Legs, Push, and Pull days only — HIIT is full-body conditioning, so it isn't broken down here.</p>
+    ${rows}
+  </div>`;
+}
+
+function renderTrain(){
+  const type = DAY_TYPE[curDay];
+  const accent = TYPE_ACCENT[type];
+  let html = `
+  <div class="topbar">
+    <div class="brand">FORGED</div>
+    <div class="streak"><span class="flame">🔥</span>${state.streak} day streak</div>
+  </div>
+  <div style="padding:0 16px 10px; font-size:12.5px; color:var(--sub); line-height:1.5;">Forging is what happens under pressure — raw metal gets hammered and reshaped into something stronger. This block is what shapes the next version of you.</div>
+  <div id="saveIndicator" style="opacity:0; transition:opacity 0.3s; text-align:center; font-size:11px; color:var(--good); font-weight:700; letter-spacing:0.05em; padding-bottom:2px;">✓ SAVED</div>
+  <div class="weekbar">`;
+  for(let w=1; w<=8; w++){
+    html += `<div class="wk-pill ${w===curWeek?'active':''}" data-week="${w}">W${w}</div>`;
+  }
+  html += `</div>
+  <div class="wk-title">Week ${curWeek} <span style="color:var(--faint)">— ${WEEK_THEMES[curWeek-1]}</span></div>
+  <div class="wk-sub">${weekCompletionCount(curWeek)}/7 sessions logged this week</div>
+  <div class="daybar">`;
+  DAY_ORDER.forEach(d=>{
+    const t = DAY_TYPE[d];
+    const done = isSessionComplete(curWeek,d);
+    html += `<div class="day-pip ${d===curDay?'active':''} ${done?'done':''}" data-day="${d}" style="--accent:var(--${TYPE_ACCENT[t]})">
+      <div class="dname">${DAY_LABEL[d]}</div>
+      <div class="dtype">${TYPE_NAME[t]}</div>
+      <div class="dot"></div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<style>#app{--accent-current:var(--${accent})}</style>`;
+  html += `<div style="--accent:var(--${accent}); --accent-dim:var(--${accent}-dim);">`;
+  if(type==='legs' || type==='push' || type==='pull'){
+    html += renderStrengthSession(type);
+  } else if(type==='hiit'){
+    html += renderHiitSession(HIIT_A);
+  } else if(type==='rest'){
+    html += renderRestSession();
+  } else if(type==='longrun'){
+    html += renderRunSession('Prescribed today: Long Run — but pick whatever actually suits how you feel.');
+  } else {
+    html += renderRunSession();
+  }
+  html += `</div>`;
+  return html;
+}
+
+let swapOpenFor = null;
+function getExName(ex){
+  return (state.exerciseOverrides && state.exerciseOverrides[ex.id]) || ex.name;
+}
+
+function renderExerciseCard(ex, prog, sess, noBottomMargin){
+  if(!sess.sets[ex.id]) sess.sets[ex.id] = Array.from({length:prog.sets}, ()=>({w:'', done:false}));
+  while(sess.sets[ex.id].length < prog.sets) sess.sets[ex.id].push({w:'', done:false});
+  const lastWeight = state.exerciseLogs[ex.id] ? state.exerciseLogs[ex.id].weight : '';
+  const displayName = getExName(ex);
+  const isOverridden = displayName !== ex.name;
+  let html = `<div class="card" style="${noBottomMargin?'margin-bottom:0;':''}">
+    <div class="ex-head">
+      <div>
+        <div class="ex-name">${displayName}</div>
+        ${ex.cue ? `<div class="ex-meta">${ex.cue}</div>` : ''}
+        ${ex.custom ? `<div class="ex-meta">Custom${ex.muscle ? ' — '+ex.muscle : ''}</div>` : ''}
+        ${isOverridden ? `<div class="ex-meta" style="color:var(--faint);">Swapped from ${ex.name}</div>` : ''}
+      </div>
+      <button class="swap-btn" ${ex.custom ? `data-removecustom="${ex.id}" data-daytype="${ex.dayType}"` : `data-swap="${ex.id}"`}>${ex.custom ? 'Remove' : 'Swap'}</button>
+    </div>`;
+  if(swapOpenFor === ex.id && !ex.custom){
+    const suggestions = SWAP_SUGGESTIONS[ex.id] || [];
+    html += `<div style="padding:0 16px 12px;">
+      <div style="font-size:11px; color:var(--faint); text-transform:uppercase; font-weight:700; letter-spacing:0.05em; margin-bottom:8px;">Suggested substitutes</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        ${suggestions.map(s=>`<div class="btn-sm" data-applyswap="${ex.id}" data-swapname="${s.replace(/"/g,'&quot;')}" style="cursor:pointer;">${s}</div>`).join('')}
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="swapCustomInput" placeholder="Or type your own..." style="flex:1; background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:9px 10px; color:var(--text); font-size:13.5px;">
+        <button class="btn-sm" data-applycustomswap="${ex.id}">Use</button>
+      </div>
+      ${isOverridden ? `<button class="btn-sm" data-resetswap="${ex.id}" style="margin-top:8px; color:var(--hiit); border-color:var(--hiit);">Reset to ${ex.name}</button>` : ''}
+    </div>`;
+  }
+  html += `<div class="sets-row">`;
+  sess.sets[ex.id].forEach((set,i)=>{
+    html += `<div class="set-box">
+      <div class="setlabel">Set ${i+1}</div>
+      <input type="number" inputmode="decimal" placeholder="${lastWeight || 'kg'}" value="${set.w}" data-ex="${ex.id}" data-set="${i}" data-field="w">
+      <div class="set-check ${set.done?'checked':''}" data-ex="${ex.id}" data-set="${i}">${set.done?'✓':''}</div>
+    </div>`;
+  });
+  html += `</div>
+  <div style="padding:0 16px 14px;"><button class="btn-sm" data-addset="${ex.id}" style="font-size:12px;">+ Add Set</button></div>
+  </div>`;
+  return html;
+}
+
+function groupExercises(exList){
+  const groups = [];
+  let i = 0;
+  while(i < exList.length){
+    const ex = exList[i];
+    if(!ex.pair){ groups.push([ex]); i++; continue; }
+    const group = [ex];
+    let j = i+1;
+    while(j < exList.length && exList[j].pair === ex.pair){ group.push(exList[j]); j++; }
+    groups.push(group);
+    i = j;
+  }
+  return groups;
+}
+
+let showAddExercise = false;
+
+function renderStrengthSession(type){
+  const exList = getFullExList(type);
+  const prog = PROGRESSION[curWeek-1];
+  const sess = getSession(curWeek, curDay);
+  if(!sess.sets) sess.sets = {};
+  let html = `
+  <div class="session-head"><h2 style="color:var(--strength)">${TYPE_NAME[type]}</h2></div>
+  <div class="session-aim"><span class="tag" style="background:var(--strength-dim);color:var(--strength)">${prog.sets}×${prog.reps}</span>${prog.note}</div>`;
+
+  const groups = groupExercises(exList);
+  groups.forEach(group=>{
+    if(group.length === 1){
+      html += renderExerciseCard(group[0], prog, sess, false);
+    } else {
+      html += `<div style="margin:0 16px 12px; border-left:3px solid var(--strength); border-radius:4px; overflow:hidden;">
+        <div style="background:var(--strength-dim); color:var(--strength); font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; padding:8px 12px;">Superset — same spot, no rest between these two</div>`;
+      group.forEach((ex,idx)=>{
+        html += `<div style="margin:0;">` + renderExerciseCard(ex, prog, sess, true).replace('<div class="card"', '<div class="card" style="border-radius:0; border-left:none; border-right:none; ' + (idx===0?'border-top:none;':'') + '"') + `</div>`;
+        if(idx < group.length-1){
+          html += `<div style="text-align:center; font-size:11px; color:var(--faint); padding:4px 0; background:var(--card2);">↓ straight into next — rest after both</div>`;
+        }
+      });
+      html += `</div>`;
+    }
+  });
+
+  if(showAddExercise){
+    html += `<div class="card" style="border-color:var(--strength);">
+      <div class="ex-head"><div class="ex-name">Add an exercise</div></div>
+      <div style="padding:0 16px 14px;">
+        <input type="text" id="newExerciseName" placeholder="e.g. Leg Press" style="width:100%; background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:10px 12px; color:var(--text); font-size:14.5px; margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--faint); text-transform:uppercase; font-weight:700; letter-spacing:0.05em; margin-bottom:6px;">Muscle worked (optional — for the balance tracker)</div>
+        <select id="newExerciseMuscle" style="width:100%; background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:10px 12px; color:var(--text); font-size:14.5px; margin-bottom:10px;">
+          <option value="">Skip / Other</option>
+          ${MUSCLE_ORDER.map(m=>`<option value="${m}">${m}</option>`).join('')}
+        </select>
+        <div style="display:flex; gap:8px;">
+          <button class="complete-btn" style="margin:0; flex:1; background:var(--strength);" id="submitAddExercise" data-daytype="${type}">Add to today</button>
+          <button class="btn-sm" id="cancelAddExercise">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+  } else {
+    html += `<button class="btn-sm" id="showAddExercise" style="margin:0 16px 12px; display:block; width:calc(100% - 32px); text-align:center; padding:12px;">+ Add Exercise</button>`;
+  }
+
+  if(type==='legs'){
+    html += renderAnkleCare(sess);
+  }
+  if(type==='push'){
+    html += renderAbsFinisher(sess);
+  }
+
+  html += renderNotesAndComplete();
+  return html;
+}
+
+function renderRestSession(){
+  const sess = getSession(curWeek, curDay);
+  return `
+  <div class="session-head"><h2 style="color:var(--run)">Rest Day</h2></div>
+  <div class="session-aim">Full recovery. No training prescribed — this is part of the program, not a day off from it.</div>
+  <div class="notes-field">
+    <label>Notes (optional)</label>
+    <textarea id="sessionNotes" placeholder="How's the body feeling?">${sess.notes||''}</textarea>
+  </div>
+  <button class="complete-btn ${sess.complete?'done':''}" id="completeBtn">${sess.complete?'✓ Rest Logged':'Mark Rest Day Complete'}</button>`;
+}
+
+function renderHiitSession(conf){
+  const exercises = conf.variants[hiitVariantIndex(curWeek)];
+  const sess = getSession(curWeek, curDay);
+  if(!sess.rounds) sess.rounds = {};
+  let html = `
+  <div class="session-head"><h2 style="color:var(--hiit)">${conf.label}</h2></div>
+  <div class="session-aim"><span class="tag" style="background:var(--hiit-dim);color:var(--hiit)">${conf.work}s work / ${conf.rest}s rest</span>${conf.rounds} rounds. Hit the listed rep target within each work window — go for controlled quality, not just speed. Format stays the same each week — exercises rotate every 2 weeks.</div>
+  <button class="complete-btn" style="background:var(--hiit); color:#fff;" id="startTimerBtn">▶ Start Round Timer</button>`;
+
+  if(conf.preRow){
+    if(!sess.rounds['row500m']) sess.rounds['row500m'] = Array.from({length:conf.rounds}, ()=>false);
+    html += `<div class="card">
+      <div class="ex-head">
+        <div>
+          <div class="ex-name">500m Row</div>
+          <div class="ex-meta">Row 500m to open each round — not on the clock, go at your own pace, then start the round timer.</div>
+        </div>
+      </div>
+      <div class="rounds-row">`;
+    sess.rounds['row500m'].forEach((done,i)=>{
+      html += `<div class="round-check ${done?'checked':''}" data-hiitex="row500m" data-round="${i}">R${i+1}${done?' ✓':''}</div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  exercises.forEach(exName=>{
+    const exId = exName.replace(/[^a-z0-9]/gi,'').toLowerCase();
+    if(!sess.rounds[exId]) sess.rounds[exId] = Array.from({length:conf.rounds}, ()=>false);
+    const loaded = LOADED_HIIT.has(exName);
+    const lastWeight = state.exerciseLogs[exId] ? state.exerciseLogs[exId].weight : '';
+    html += `<div class="card">
+      <div class="ex-head">
+        <div>
+          <div class="ex-name">${exName}</div>
+          <div class="ex-meta">${REP_TARGETS[exName] || ''}</div>
+        </div>
+      </div>`;
+    if(loaded){
+      html += `<div style="padding:0 16px 10px;">
+        <input type="number" inputmode="decimal" placeholder="${lastWeight || 'weight kg'}" data-hiitweight="${exId}" value="${sess.rounds[exId+'_w']||''}"
+          style="width:120px;background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:8px 10px;font-size:14px;">
+      </div>`;
+    }
+    html += `<div class="rounds-row">`;
+    sess.rounds[exId].forEach((done,i)=>{
+      html += `<div class="round-check ${done?'checked':''}" data-hiitex="${exId}" data-round="${i}">R${i+1}${done?' ✓':''}</div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  html += renderAbsFinisher(sess);
+  html += renderNotesAndComplete();
+  return html;
+}
+
+function renderRunSession(aimOverride){
+  const sess = getSession(curWeek, curDay);
+  let html = `
+  <div class="session-head"><h2 style="color:var(--run)">Run</h2></div>
+  <div class="session-aim">${aimOverride || 'Pick whatever suits how you feel today.'}</div>`;
+  RUN_OPTIONS.forEach(r=>{
+    html += `<div class="run-opt ${sess.runChoice===r.id?'selected':''}" data-run="${r.id}">
+      <div class="rname">${r.name}</div>
+      <div class="rdesc">${r.desc}</div>
+    </div>`;
+  });
+  html += `<div class="run-log">
+    <div style="flex:1"><label>Distance (km)</label><input type="number" inputmode="decimal" id="runDist" value="${sess.runDistance||''}"></div>
+    <div style="flex:1"><label>Time (min)</label><input type="number" inputmode="decimal" id="runTime" value="${sess.runTime||''}"></div>
+  </div>`;
+  html += renderNotesAndComplete();
+  return html;
+}
+
+function renderChecklist(list, storeKey, sess, title, subtitle){
+  if(!sess[storeKey]) sess[storeKey] = {};
+  let html = `<div class="card" style="margin-top:4px;">
+    <div class="ex-head"><div class="ex-name">${title}</div></div>
+    <div class="ex-meta" style="padding:0 16px 12px; margin-top:-8px;">${subtitle}</div>`;
+  list.forEach(item=>{
+    const done = !!sess[storeKey][item.id];
+    html += `<div style="display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-top:1px solid var(--line);">
+      <div>
+        <div style="font-size:14px; font-weight:600;">${item.name}</div>
+        <div style="font-size:12px; color:var(--sub);">${item.target}</div>
+      </div>
+      <div class="set-check ${done?'checked':''}" data-checklist="${storeKey}" data-item="${item.id}" style="margin:0;">${done?'✓':''}</div>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderAbsFinisher(sess){
+  return renderChecklist(ABS_EXERCISES, 'absCare', sess, '🔥 Abs Finisher — 10 min', 'Added to the end of this session.');
+}
+
+function renderAnkleCare(sess){
+  return renderChecklist(ANKLE_EXERCISES, 'ankleCare', sess, '🦶 Ankle Care', 'Added to the end of Legs day.');
+}
+
+function renderNotesAndComplete(){
+  const sess = getSession(curWeek, curDay);
+  const complete = !!sess.complete;
+  return `
+  <div class="notes-field">
+    <label>Session notes</label>
+    <textarea id="sessionNotes" placeholder="How did it feel?">${sess.notes||''}</textarea>
+  </div>
+  <button class="complete-btn ${complete?'done':''}" id="completeBtn">${complete?'✓ Session Complete':'Mark Session Complete'}</button>
+  `;
+}
+
+let whyEditMode = false;
+function escapeHtml(str){
+  return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function renderWhy(){
+  if(whyEditMode){
+    return `
+    <div class="topbar"><div class="brand">My Why</div><div></div></div>
+    <div class="panel">
+      <textarea class="why-input" id="whyInput" style="min-height:260px; font-size:16px; line-height:1.6;" placeholder="What's your why?">${state.whyText||''}</textarea>
+      <button class="complete-btn" id="doneWhyBtn" style="background:var(--strength); margin-top:14px;">Done</button>
+    </div>`;
+  }
+  const text = state.whyText && state.whyText.trim()
+    ? escapeHtml(state.whyText)
+    : "You haven't written your why yet — tap Edit to add it.";
+  return `
+  <div class="topbar"><div class="brand">My Why</div><div></div></div>
+  <div class="panel">
+    <div class="why-block" style="font-size:18.5px; line-height:1.75; color:var(--text); white-space:pre-wrap; font-weight:500;">${text}</div>
+    <button class="btn-sm" id="editWhyBtn" style="margin-top:14px;">Edit</button>
+  </div>`;
+}
+
+function renderSettings(){
+  return `
+  <div class="topbar"><div class="brand">Settings</div><div></div></div>
+  <div class="panel">
+    <div class="settings-row">
+      <div><div class="slabel">Plan start date</div><div class="sdesc">Auto-jumps to the right week/day</div></div>
+      <input type="date" id="startDate" value="${state.planStart}">
+    </div>
+    <div class="settings-row">
+      <div><div class="slabel">Export backup</div><div class="sdesc">Save all your logged data as a file</div></div>
+      <button class="btn-sm" id="exportBtn">Export</button>
+    </div>
+    <div class="settings-row">
+      <div><div class="slabel">Import backup</div><div class="sdesc">Restore from a previous export</div></div>
+      <label class="btn-sm" style="cursor:pointer;">Import<input type="file" id="importFile" accept=".json" style="display:none;"></label>
+    </div>
+    <div class="settings-row">
+      <div><div class="slabel">Reset all data</div><div class="sdesc">Clears everything — cannot be undone</div></div>
+      <button class="btn-sm" id="resetBtn" style="color:var(--hiit);border-color:var(--hiit);">Reset</button>
+    </div>
+  </div>`;
+}
+
+/* ================= HANDLERS ================= */
+function attachHandlers(){
+  const startTimerBtn = document.getElementById('startTimerBtn');
+  if(startTimerBtn) startTimerBtn.onclick = ()=>{
+    const conf = HIIT_A;
+    const exercises = conf.variants[hiitVariantIndex(curWeek)];
+    startHiitTimer(conf, exercises);
+  };
+  document.querySelectorAll('.wk-pill[data-week]').forEach(el=>{
+    el.onclick = ()=>{ curWeek = parseInt(el.dataset.week); state.currentWeek = curWeek; saveStateNow(); render(); };
+  });
+  document.querySelectorAll('.wk-pill[data-progex]').forEach(el=>{
+    el.onclick = ()=>{ state.progressExercise = el.dataset.progex; saveStateNow(); render(); };
+  });
+  const bwInput = document.getElementById('bodyweightInput');
+  if(bwInput){
+    bwInput.oninput = ()=>{ state.bodyweightLog[curWeek] = bwInput.value; saveState(); };
+    bwInput.onblur = ()=>{ saveStateNow(); render(); };
+  }
+  document.querySelectorAll('.day-pip').forEach(el=>{
+    el.onclick = ()=>{ curDay = el.dataset.day; render(); };
+  });
+  document.querySelectorAll('input[data-ex]').forEach(el=>{
+    el.oninput = ()=>{
+      const exId = el.dataset.ex, i = parseInt(el.dataset.set);
+      const sess = getSession(curWeek, curDay);
+      sess.sets[exId][i].w = el.value;
+      state.exerciseLogs[exId] = {weight: el.value};
+      saveState();
+    };
+    el.onblur = ()=>{ saveStateNow(); };
+  });
+  document.querySelectorAll('.set-check').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.ex, i = parseInt(el.dataset.set);
+      const sess = getSession(curWeek, curDay);
+      sess.sets[exId][i].done = !sess.sets[exId][i].done;
+      saveStateNow(); render();
+    };
+  });
+  document.querySelectorAll('.round-check').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.hiitex, i = parseInt(el.dataset.round);
+      const sess = getSession(curWeek, curDay);
+      sess.rounds[exId][i] = !sess.rounds[exId][i];
+      saveStateNow(); render();
+    };
+  });
+  document.querySelectorAll('input[data-hiitweight]').forEach(el=>{
+    el.oninput = ()=>{
+      const exId = el.dataset.hiitweight;
+      const sess = getSession(curWeek, curDay);
+      sess.rounds[exId+'_w'] = el.value;
+      state.exerciseLogs[exId] = {weight: el.value};
+      saveState();
+    };
+    el.onblur = ()=>{ saveStateNow(); };
+  });
+  document.querySelectorAll('.run-opt[data-run]').forEach(el=>{
+    el.onclick = ()=>{
+      const sess = getSession(curWeek, curDay);
+      sess.runChoice = el.dataset.run;
+      saveStateNow(); render();
+    };
+  });
+  const rd = document.getElementById('runDist');
+  if(rd){ rd.oninput = ()=>{ getSession(curWeek,curDay).runDistance = rd.value; saveState(); }; rd.onblur = ()=>saveStateNow(); }
+  const rt = document.getElementById('runTime');
+  if(rt){ rt.oninput = ()=>{ getSession(curWeek,curDay).runTime = rt.value; saveState(); }; rt.onblur = ()=>saveStateNow(); }
+
+  const notes = document.getElementById('sessionNotes');
+  if(notes){ notes.oninput = ()=>{ getSession(curWeek,curDay).notes = notes.value; saveState(); }; notes.onblur = ()=>saveStateNow(); }
+
+  const completeBtn = document.getElementById('completeBtn');
+  if(completeBtn) completeBtn.onclick = async ()=>{
+    const sess = getSession(curWeek, curDay);
+    const wasComplete = sess.complete;
+    sess.complete = !wasComplete;
+    if(sess.complete) updateStreak();
+    render();
+    await saveStateNow();
+    if(sess.complete) showToast('Session logged 💪');
+  };
+
+  document.querySelectorAll('[data-swap]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.swap;
+      swapOpenFor = (swapOpenFor === exId) ? null : exId;
+      render();
+    };
+  });
+  document.querySelectorAll('[data-applyswap]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.applyswap;
+      if(!state.exerciseOverrides) state.exerciseOverrides = {};
+      state.exerciseOverrides[exId] = el.dataset.swapname;
+      swapOpenFor = null;
+      saveStateNow(); render();
+      showToast('Exercise swapped');
+    };
+  });
+  document.querySelectorAll('[data-applycustomswap]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.applycustomswap;
+      const input = document.getElementById('swapCustomInput');
+      const val = input ? input.value.trim() : '';
+      if(!val) return;
+      if(!state.exerciseOverrides) state.exerciseOverrides = {};
+      state.exerciseOverrides[exId] = val;
+      swapOpenFor = null;
+      saveStateNow(); render();
+      showToast('Exercise swapped');
+    };
+  });
+  document.querySelectorAll('[data-resetswap]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.resetswap;
+      if(state.exerciseOverrides) delete state.exerciseOverrides[exId];
+      swapOpenFor = null;
+      saveStateNow(); render();
+    };
+  });
+
+  document.querySelectorAll('[data-addset]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.addset;
+      const sess = getSession(curWeek, curDay);
+      if(!sess.sets) sess.sets = {};
+      if(!sess.sets[exId]) sess.sets[exId] = [];
+      sess.sets[exId].push({w:'', done:false});
+      saveStateNow(); render();
+    };
+  });
+
+  document.querySelectorAll('[data-checklist]').forEach(el=>{
+    el.onclick = ()=>{
+      const key = el.dataset.checklist;
+      const itemId = el.dataset.item;
+      const sess = getSession(curWeek, curDay);
+      if(!sess[key]) sess[key] = {};
+      sess[key][itemId] = !sess[key][itemId];
+      saveStateNow(); render();
+    };
+  });
+
+  const showAddBtn = document.getElementById('showAddExercise');
+  if(showAddBtn) showAddBtn.onclick = ()=>{ showAddExercise = true; render(); };
+  const cancelAddBtn = document.getElementById('cancelAddExercise');
+  if(cancelAddBtn) cancelAddBtn.onclick = ()=>{ showAddExercise = false; render(); };
+  const submitAddBtn = document.getElementById('submitAddExercise');
+  if(submitAddBtn) submitAddBtn.onclick = ()=>{
+    const type = submitAddBtn.dataset.daytype;
+    const nameInput = document.getElementById('newExerciseName');
+    const muscleSelect = document.getElementById('newExerciseMuscle');
+    const name = nameInput ? nameInput.value.trim() : '';
+    if(!name){ showToast('Enter an exercise name'); return; }
+    const muscle = muscleSelect ? muscleSelect.value : '';
+    const id = 'custom' + Date.now() + Math.floor(Math.random()*1000);
+    if(!state.customExercises) state.customExercises = {legs:[], push:[], pull:[]};
+    if(!state.customExercises[type]) state.customExercises[type] = [];
+    state.customExercises[type].push({id, name, cue:'', pair:null, custom:true, dayType:type, muscle: muscle||null});
+    showAddExercise = false;
+    saveStateNow(); render();
+    showToast('Exercise added ✓');
+  };
+  document.querySelectorAll('[data-removecustom]').forEach(el=>{
+    el.onclick = ()=>{
+      const exId = el.dataset.removecustom;
+      const type = el.dataset.daytype;
+      if(state.customExercises && state.customExercises[type]){
+        state.customExercises[type] = state.customExercises[type].filter(e=>e.id!==exId);
+      }
+      saveStateNow(); render();
+      showToast('Exercise removed');
+    };
+  });
+
+  const whyInput = document.getElementById('whyInput');
+  if(whyInput){ whyInput.oninput = ()=>{ state.whyText = whyInput.value; saveState(); }; whyInput.onblur = ()=>saveStateNow(); }
+  const editWhyBtn = document.getElementById('editWhyBtn');
+  if(editWhyBtn) editWhyBtn.onclick = ()=>{ whyEditMode = true; render(); };
+  const doneWhyBtn = document.getElementById('doneWhyBtn');
+  if(doneWhyBtn) doneWhyBtn.onclick = ()=>{ whyEditMode = false; saveStateNow(); render(); };
+
+  const startDate = document.getElementById('startDate');
+  if(startDate) startDate.onchange = ()=>{ state.planStart = startDate.value; autoSelectFromDate(); saveStateNow(); showToast('Start date updated'); render(); };
+
+  const exportBtn = document.getElementById('exportBtn');
+  if(exportBtn) exportBtn.onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'forged-training-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const importFile = document.getElementById('importFile');
+  if(importFile) importFile.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const imported = JSON.parse(reader.result);
+        state = Object.assign(defaultState(), imported);
+        autoSelectFromDate(); render();
+        await saveStateNow();
+        showToast('Backup restored');
+      }catch(err){ showToast('⚠️ Invalid file'); }
+    };
+    reader.readAsText(file);
+  };
+  const resetBtn = document.getElementById('resetBtn');
+  if(resetBtn) resetBtn.onclick = ()=>{
+    if(confirm('This will permanently delete all logged data. Continue?')){
+      try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+      state = defaultState();
+      autoSelectFromDate();
+      render();
+      saveState();
+    }
+  };
+}
+
+function updateStreak(){
+  const today = new Date().toISOString().slice(0,10);
+  if(state.lastCompletedDate === today) return;
+  const last = state.lastCompletedDate ? new Date(state.lastCompletedDate) : null;
+  const now = new Date(today);
+  if(last){
+    const diff = Math.round((now-last)/86400000);
+    if(diff <= 2) state.streak += 1; else state.streak = 1;
+  } else {
+    state.streak = 1;
+  }
+  state.lastCompletedDate = today;
+}
+
+function setTab(tab){
+  curTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  render();
+}
+
+function init(){
+  state = loadState();
+  curWeek = state.currentWeek || 1;
+  autoSelectFromDate();
+  render();
+}
+init();
+</script>
+</body>
+</html>
